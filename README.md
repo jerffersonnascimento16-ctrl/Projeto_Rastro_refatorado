@@ -1,4 +1,4 @@
-# 💻 Projeto Rastro — Controle e Inventário de Notebooks
+# 💻 Projeto — Controle e Inventário de Notebooks
 
 Aplicação web desenvolvida em **Python (Flask)** e **SQLite** para o controle, rastreabilidade e gestão de movimentações (empréstimos, devoluções, observações físicas e envios ao bazar) dos notebooks recebidos pelo **Projeto Rastro**.
 
