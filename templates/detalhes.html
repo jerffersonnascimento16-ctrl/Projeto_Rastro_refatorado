@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ nb.codigo }} | Projeto Rastro{% endblock %}
+
+{% block content %}
+<div class="detail-toolbar">
+    <a class="back-link" href="{{ url_for('index') }}">← Voltar ao inventário</a>
+</div>
+
+<section class="page-heading detail-heading">
+    <div>
+        <p class="eyebrow">FICHA DO EQUIPAMENTO</p>
+        <h1 class="detail-title">{{ nb.fabricante or '' }} {{ nb.modelo or 'Notebook' }}</h1>
+        <p class="subtitle">
+            Identificação <span class="asset-code">{{ nb.codigo }}</span>
+        </p>
+    </div>
+
+    {% if nb.status == 'Disponível' %}
+        <span class="status-pill status-available">{{ nb.status }}</span>
+    {% elif nb.status == 'Emprestado' %}
+        <span class="status-pill status-loaned">{{ nb.status }}</span>
+    {% else %}
+        <span class="status-pill status-other">{{ nb.status }}</span>
+    {% endif %}
+</section>
+
+<div class="detail-grid">
+
+    <!-- ==========================================
+         1. INFORMAÇÕES (Linha 1 - Esquerda)
+         ========================================== -->
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">INFORMAÇÕES</p>
+                <h2>Dados do equipamento</h2>
+            </div>
+        </div>
+
+        <div class="spec-grid">
+            <div class="spec-item">
+                <span>Fabricante</span>
+                <strong>{{ nb.fabricante or '—' }}</strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Modelo</span>
+                <strong>{{ nb.modelo or '—' }}</strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Serial BIOS</span>
+                <strong>{{ nb.serial_bios or '—' }}</strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Processador</span>
+                <strong>{{ nb.processador or '—' }}</strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Memória RAM</span>
+                <strong>
+                    {{ nb.ram_gb if nb.ram_gb is not none else '—' }}{% if nb.ram_gb is not none %} GB{% endif %}
+                </strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Armazenamento</span>
+                <strong>{{ nb.armazenamento or '—' }}</strong>
+            </div>
+
+            <div class="spec-item">
+                <span>Data do cadastro</span>
+                <strong>{{ nb.data_cadastro.strftime('%d/%m/%Y %H:%M') if nb.data_cadastro else '—' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         2. CONTROLE (Linha 1 - Direita)
+         ========================================== -->
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">CONTROLE</p>
+                <h2>Registrar movimentação</h2>
+            </div>
+        </div>
+
+        <form class="form-stack" method="POST" action="{{ url_for('movimentar', id=nb.id) }}">
+            <div class="form-field">
+                <label for="acao">O que aconteceu com o notebook?</label>
+                <select id="acao" name="acao" required>
+                    {% if nb.status == 'Disponível' %}
+                        <option value="Emprestado">Emprestado</option>
+                        <option value="Enviado ao Bazar">Enviado ao Bazar</option>
+                    {% elif nb.status == 'Emprestado' %}
+                        <option value="Devolvido">Registrar devolução</option>
+                    {% elif nb.status == 'Enviado ao Bazar' %}
+                        <option value="Retornou do Bazar">Retornou do Bazar</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="quem_entregou">Quem entregou / liberou (ONG)</label>
+                    <input id="quem_entregou"
+                           type="text"
+                           name="quem_entregou"
+                           placeholder="Ex.: João (Voluntário)"
+                           required>
+                </div>
+
+                <div class="form-field">
+                    <label for="quem_recebeu">Quem recebeu / destino (opcional)</label>
+                    <input id="quem_recebeu"
+                           type="text"
+                           name="quem_recebeu"
+                           placeholder="Ex.: Maria Silva / Bazar">
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label for="observacao">Observação (opcional)</label>
+                <input id="observacao"
+                       type="text"
+                       name="observacao"
+                       placeholder="Ex.: Entregue com carregador">
+            </div>
+
+            <button class="button button-primary" type="submit">
+                Salvar movimentação
+            </button>
+        </form>
+    </section>
+
+    <!-- ==========================================
+         3. MANUTENÇÃO (Linha 2 - Esquerda)
+         ========================================== -->
+    <section class="panel panel-warning">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">MANUTENÇÃO</p>
+                <h2>Observações do aparelho</h2>
+            </div>
+        </div>
+
+        <form class="form-stack" method="POST" action="{{ url_for('salvar_observacao', id=nb.id) }}">
+            <div class="form-field">
+                <label for="observacoes">Condições e detalhes</label>
+                <textarea id="observacoes"
+                          name="observacoes"
+                          rows="4"
+                          placeholder="Ex.: Trava da tela quebrada, tecla falhando, sem bateria...">{{ nb.observacoes or '' }}</textarea>
+            </div>
+
+            <button class="button button-warning" type="submit">
+                Salvar observação
+            </button>
+        </form>
+    </section>
+
+    <!-- ==========================================
+         4. RASTREABILIDADE (Linha 2 - Direita)
+         ========================================== -->
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">RASTREABILIDADE</p>
+                <h2>Histórico de movimentações</h2>
+            </div>
+            <span class="count-badge">{{ nb.movimentacoes|length }}</span>
+        </div>
+
+        <div class="timeline">
+            {% for mov in nb.movimentacoes %}
+                <article class="timeline-item">
+                    <span class="timeline-marker"></span>
+                    <div class="timeline-content">
+                        <div class="timeline-title">
+                            <strong>{{ mov.acao }}</strong>
+                            <time>{{ mov.data_evento.strftime('%d/%m/%Y %H:%M') }}</time>
+                        </div>
+
+                        {% if mov.quem_entregou %}
+                            <p><b>Entregue por:</b> {{ mov.quem_entregou }}</p>
+                        {% endif %}
+
+                        {% if mov.quem_recebeu %}
+                            <p><b>Recebido por:</b> {{ mov.quem_recebeu }}</p>
+                        {% endif %}
+
+                        {% if mov.observacao %}
+                            <p class="muted">{{ mov.observacao }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state compact">
+                    <strong>Nenhuma movimentação registrada</strong>
+                    <p>Os próximos registros aparecerão aqui.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+</div>
+
+<!-- ==========================================
+     RODAPÉ: BOTÃO EXCLUIR
+     ========================================== -->
+<div class="detail-footer">
+    <form method="POST"
+          action="{{ url_for('excluir', id=nb.id) }}"
+          onsubmit="return confirm('Tem certeza que deseja excluir o notebook {{ nb.codigo }}?');">
+        <button type="submit" class="button button-danger-outline">
+            Excluir notebook
+        </button>
+    </form>
+</div>
+{% endblock %}

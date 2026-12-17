@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Inventário | Projeto Rastro{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">VISÃO GERAL</p>
+        <h1>Inventário de equipamentos</h1>
+        <p class="subtitle">Consulte e gerencie os notebooks cadastrados no sistema.</p>
+    </div>
+    <div class="total-card">
+        <span class="total-label">Equipamentos cadastrados</span>
+        <strong>{{ notebooks|length }}</strong>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-toolbar">
+        <div>
+            <h2>Equipamentos</h2>
+            <p class="muted">Pesquise por etiqueta, modelo, serial ou observação.</p>
+        </div>
+        <form class="search-form" method="GET" action="{{ url_for('index') }}">
+            <label class="sr-only" for="busca">Pesquisar equipamentos</label>
+            <input id="busca" type="search" name="busca"
+                   placeholder="Ex.: A-001 ou Dell"
+                   value="{{ busca }}">
+            <button class="button button-primary" type="submit">Pesquisar</button>
+            {% if busca %}
+                <a class="button button-quiet" href="{{ url_for('index') }}">Limpar</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Etiqueta</th>
+                    <th>Equipamento</th>
+                    <th>Configuração</th>
+                    <th>Status</th>
+                    <th class="align-center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for nb in notebooks %}
+                <tr>
+                    <td><span class="asset-code">{{ nb.codigo }}</span></td>
+                    <td>
+                        <strong>{{ nb.fabricante or 'Não informado' }} {{ nb.modelo or '' }}</strong>
+                        <span class="cell-secondary">S/N: {{ nb.serial_bios or 'Não informado' }}</span>
+                        {% if nb.observacoes %}
+                            <span class="warning-note">Atenção: {{ nb.observacoes }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span><strong>{{ nb.processador or 'Processador não informado' }}</strong></span><br>
+                        <span>
+                            {{ nb.ram_gb if nb.ram_gb is not none else '—' }} GB RAM
+                            · {{ nb.armazenamento or 'Disco não informado' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if nb.status == 'Disponível' %}
+                            <span class="status-pill status-available">Disponível</span>
+                        {% elif nb.status == 'Emprestado' %}
+                            <span class="status-pill status-loaned">Emprestado</span>
+                        {% else %}
+                            <span class="status-pill status-other">{{ nb.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-right">
+                        <div class="action-group">
+                            <a class="button button-small button-outline"
+                               href="{{ url_for('detalhes', id=nb.id) }}">Gerenciar</a>
+                            <form method="POST" action="{{ url_for('excluir', id=nb.id) }}"
+                                  data-confirm="Tem certeza que deseja excluir o notebook {{ nb.codigo }}?">
+                                <button class="button button-small button-danger-outline" type="submit">Excluir</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <span class="empty-icon">⌕</span>
+                            <strong>Nenhum notebook encontrado</strong>
+                            <p>{% if busca %}Tente pesquisar por outro termo.{% else %}Os equipamentos coletados pelo pendrive aparecerão aqui.{% endif %}</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
